@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Cours</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink: #1a1a18; --paper: #f5f3ef; --muted: #9a9890; --accent: #c8873a; --line: #e0ddd8; --danger: #c0392b; --panel: 320px; }
+    body { background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; font-weight: 300; min-height: 100vh; }
+
+    /* ══════════════════════════
+       PASSWORD SCREEN
+    ══════════════════════════ */
+    #pw-screen {
+      position: fixed; inset: 0; background: var(--paper);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; transition: opacity .35s ease, transform .35s ease;
+    }
+    #pw-screen.hide { opacity: 0; pointer-events: none; transform: translateY(-14px); }
+
+    .pw-box { width: 100%; max-width: 360px; padding: 2rem; animation: fadeUp .45s ease both; }
+
+    .pw-eyebrow {
+      font-family: 'DM Mono', monospace; font-size: .62rem;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 2rem;
+    }
+    .pw-title {
+      font-family: 'Playfair Display', serif; font-size: 2.2rem;
+      font-weight: 400; line-height: 1.15; letter-spacing: -.02em; margin-bottom: .5rem;
+    }
+    .pw-title em { font-style: italic; color: var(--accent); }
+    .pw-sub { font-size: .85rem; color: var(--muted); line-height: 1.6; margin-bottom: 2.5rem; }
+
+    .pw-field { margin-bottom: 1.75rem; }
+    .pw-field label {
+      display: block; font-family: 'DM Mono', monospace; font-size: .62rem;
+      letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .6rem;
+    }
+    .pw-field input {
+      width: 100%; background: transparent; border: none;
+      border-bottom: 1px solid var(--line); padding: .6rem 0;
+      font-family: 'DM Mono', monospace; font-size: 1.1rem; letter-spacing: .2em;
+      color: var(--ink); outline: none; transition: border-color .2s;
+    }
+    .pw-field input:focus { border-color: var(--accent); }
+
+    .pw-error {
+      font-family: 'DM Mono', monospace; font-size: .7rem;
+      color: var(--danger); margin-bottom: 1rem; min-height: 1rem;
+      letter-spacing: .04em;
+    }
+
+    .pw-btn {
+      width: 100%; padding: .9rem; background: var(--ink); color: var(--paper);
+      border: none; font-family: 'DM Sans', sans-serif; font-size: .875rem;
+      font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+      cursor: pointer; transition: background .2s;
+    }
+    .pw-btn:hover { background: #333; }
+
+    /* ══════════════════════════
+       HEADER
+    ══════════════════════════ */
+    #admin-ui { display: none; }
+
+    header {
+      height: 58px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; position: sticky; top: 0; background: var(--paper); z-index: 20;
+    }
+    .header-left { display: flex; align-items: center; gap: 1.25rem; }
+    .admin-badge {
+      font-family: 'DM Mono', monospace; font-size: .62rem; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--paper); background: var(--ink);
+      padding: .2rem .55rem; border-radius: 2px;
+    }
+    .header-title { font-family: 'Playfair Display', serif; font-size: 1.05rem; }
+    .header-right { display: flex; gap: 1rem; align-items: center; }
+
+    /* ══════════════════════════
+       LAYOUT
+    ══════════════════════════ */
+    .admin-layout { display: grid; grid-template-columns: var(--panel) 1fr; min-height: calc(100vh - 58px); }
+    .left-panel { border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+
+    /* ── TABS ── */
+    .tabs { display: flex; border-bottom: 1px solid var(--line); }
+    .tab { flex: 1; padding: .9rem; text-align: center; font-size: .78rem; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; color: var(--muted); letter-spacing: .04em; }
+    .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+    .tab:hover:not(.active) { color: var(--ink); }
+    .tab-content { display: none; flex-direction: column; flex: 1; }
+    .tab-content.active { display: flex; }
+
+    /* ── COURSE LIST ── */
+    .new-btn { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: 1.1rem; border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: .82rem; color: var(--muted); width: 100%; border-bottom: 1px solid var(--line); transition: color .15s; }
+    .new-btn:hover { color: var(--accent); }
+    .course-list { overflow-y: auto; flex: 1; }
+    .list-item { padding: .9rem 1.5rem; border-bottom: 1px solid var(--line); transition: background .1s; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .list-item:hover { background: rgba(0,0,0,.02); }
+    .list-item.active { background: rgba(200,135,58,.06); }
+    .list-item-info { flex: 1; min-width: 0; cursor: pointer; }
+    .list-item-title { font-size: .84rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-item-meta { font-size: .68rem; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: .2rem; }
+    .list-item-actions { display: flex; gap: .3rem; opacity: 0; transition: opacity .15s; }
+    .list-item:hover .list-item-actions { opacity: 1; }
+    .icon-btn { background: none; border: none; cursor: pointer; font-size: .85rem; color: var(--muted); padding: .2rem; transition: color .15s; }
+    .icon-btn:hover { color: var(--danger); }
+    .icon-btn.edit:hover { color: var(--accent); }
+
+    /* ── SETTINGS ── */
+    .settings-pane { padding: 1.5rem; overflow-y: auto; flex: 1; }
+    .section-title { font-family: 'DM Mono', monospace; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+    .setting-block { margin-bottom: 1.75rem; }
+    .s-label { font-family: 'DM Mono', monospace; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; display: block; }
+    .s-input { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--line); padding: .55rem 0; font-family: 'DM Sans', sans-serif; font-size: .875rem; color: var(--ink); outline: none; transition: border-color .2s; }
+    .s-input:focus { border-color: var(--accent); }
+    .io-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+
+    /* ── CONTRIBUTORS ── */
+    .contrib-table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+    .contrib-table th { font-family: 'DM Mono', monospace; font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: left; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+    .contrib-table td { font-size: .8rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+    .contrib-count { font-family: 'DM Mono', monospace; color: var(--accent); }
+
+    /* ══════════════════════════
+       EDITOR
+    ══════════════════════════ */
+    .editor-panel { display: flex; flex-direction: column; }
+    .editor-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); gap: 1rem; text-align: center; padding: 2rem; }
+    .editor-empty-icon { font-size: 2rem; }
+    .editor-empty p { font-size: .875rem; line-height: 1.6; }
+    .editor-toolbar { padding: .9rem 2rem; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .editing-label { font-family: 'DM Mono', monospace; font-size: .72rem; color: var(--muted); }
+    .editor-form { flex: 1; padding: 2rem; display: flex; flex-direction: column; gap: 1.25rem; max-width: 780px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: .35rem; }
+    label { font-family: 'DM Mono', monospace; font-size: .62rem; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+    input, textarea { background: transparent; border: none; border-bottom: 1px solid var(--line); padding: .55rem 0; font-family: 'DM Sans', sans-serif; font-size: .875rem; color: var(--ink); outline: none; transition: border-color .2s; width: 100%; }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 360px; line-height: 1.7; font-size: .875rem; }
+    .char-count { font-family: 'DM Mono', monospace; font-size: .62rem; color: var(--muted); text-align: right; }
+
+    /* ── BUTTONS ── */
+    .btn { font-family: 'DM Sans', sans-serif; font-size: .78rem; font-weight: 500; padding: .48rem 1rem; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; border-radius: 2px; transition: all .15s; letter-spacing: .02em; }
+    .btn:hover { background: var(--ink); color: var(--paper); }
+    .btn-accent { border-color: var(--accent); color: var(--accent); }
+    .btn-accent:hover { background: var(--accent); color: var(--paper); }
+    .btn-danger { border-color: var(--danger); color: var(--danger); }
+    .btn-danger:hover { background: var(--danger); color: white; }
+    .btn-fill { background: var(--ink); color: var(--paper); }
+    .btn-fill:hover { background: #333; }
+    .btn-sm { padding: .3rem .65rem; font-size: .72rem; }
+
+    /* ── MODAL ── */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 50; align-items: center; justify-content: center; }
+    .modal-backdrop.show { display: flex; }
+    .modal { background: var(--paper); border: 1px solid var(--line); padding: 2rem; max-width: 420px; width: 90%; animation: fadeUp .2s ease both; }
+    .modal h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; margin-bottom: .6rem; }
+    .modal p { font-size: .85rem; color: var(--muted); line-height: 1.6; margin-bottom: 1.5rem; }
+    .modal-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+
+    /* ── TOAST ── */
+    #toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--ink); color: var(--paper); padding: .65rem 1.3rem; font-size: .72rem; font-family: 'DM Mono', monospace; letter-spacing: .05em; border-radius: 2px; transform: translateY(8px); opacity: 0; transition: all .25s; pointer-events: none; z-index: 300; }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── PASSWORD CHANGE ── */
+    .pw-change-row { display: flex; gap: .6rem; align-items: flex-end; margin-top: .5rem; }
+    .pw-change-row input { flex: 1; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 900px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      .left-panel { max-height: 45vh; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ PASSWORD SCREEN ══════════ -->
+<div id="pw-screen">
+  <div class="pw-box">
+    <div class="pw-eyebrow">Espace réservé</div>
+    <h1 class="pw-title">Panel<br><em>admin.</em></h1>
+    <p class="pw-sub">Accès restreint. Entre le mot de passe pour continuer.</p>
+    <div class="pw-field">
+      <label>Mot de passe</label>
+      <input type="password" id="pw-input" placeholder="••••••••" onkeydown="if(event.key==='Enter') checkPassword()">
+    </div>
+    <div class="pw-error" id="pw-error"></div>
+    <button class="pw-btn" onclick="checkPassword()">Accéder →</button>
+  </div>
+</div>
+
+<!-- ══════════ ADMIN UI ══════════ -->
+<div id="admin-ui">
+  <header>
+    <div class="header-left">
+      <span class="admin-badge">Admin</span>
+      <span class="header-title" id="header-title">Mes Cours</span>
+    </div>
+    <div class="header-right">
+      <span style="font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted)" id="save-status">—</span>
+      <button class="btn btn-sm" onclick="doLogout()">Déconnexion</button>
+      <a href="index.html" class="btn btn-sm">← Voir le site</a>
+    </div>
+  </header>
+
+  <div class="admin-layout">
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('courses')">Cours</div>
+        <div class="tab" onclick="switchTab('users')">Contributeurs</div>
+        <div class="tab" onclick="switchTab('settings')">Réglages</div>
+      </div>
+
+      <!-- TAB COURS -->
+      <div class="tab-content active" id="tab-courses">
+        <button class="new-btn" onclick="newCourse()">＋ Nouveau cours</button>
+        <div class="course-list" id="course-list"></div>
+      </div>
+
+      <!-- TAB CONTRIBUTEURS -->
+      <div class="tab-content" id="tab-users">
+        <div style="padding:1.5rem;overflow-y:auto">
+          <div class="section-title">Contributeurs actifs</div>
+          <table class="contrib-table">
+            <thead><tr><th>Nom</th><th>Cours</th><th>Dernier ajout</th></tr></thead>
+            <tbody id="contrib-body"></tbody>
+          </table>
+          <div id="contrib-empty" style="font-size:.8rem;color:var(--muted);font-style:italic;margin-top:.75rem;display:none">Aucun contributeur</div>
+        </div>
+      </div>
+
+      <!-- TAB RÉGLAGES -->
+      <div class="tab-content" id="tab-settings">
+        <div class="settings-pane">
+          <div class="section-title">Apparence</div>
+          <div class="setting-block">
+            <label class="s-label">Titre du site</label>
+            <input class="s-input" type="text" id="s-title" oninput="debounceSave()">
+          </div>
+          <div class="setting-block">
+            <label class="s-label">Sous-titre</label>
+            <input class="s-input" type="text" id="s-subtitle" oninput="debounceSave()">
+          </div>
+
+          <div class="section-title" style="margin-top:2rem">Mot de passe admin</div>
+          <div class="setting-block">
+            <label class="s-label">Nouveau mot de passe</label>
+            <div class="pw-change-row">
+              <input type="password" id="new-pw" placeholder="Nouveau mot de passe">
+              <button class="btn btn-sm" onclick="changePassword()">Changer</button>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:2rem">Sauvegarde</div>
+          <div class="io-row" style="margin-bottom:1.5rem">
+            <button class="btn btn-sm" onclick="exportData()">Exporter JSON</button>
+            <button class="btn btn-sm" onclick="document.getElementById('import-file').click()">Importer JSON</button>
+            <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+          </div>
+
+          <div class="section-title">Zone de danger</div>
+          <button class="btn btn-sm btn-danger" onclick="confirmReset()">Réinitialiser tout</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EDITOR -->
+    <div class="editor-panel">
+      <div class="editor-empty" id="editor-empty">
+        <div class="editor-empty-icon">✦</div>
+        <p>Sélectionne un cours<br>ou crée-en un nouveau.</p>
+        <button class="btn btn-accent" onclick="newCourse()">Créer un cours</button>
+      </div>
+      <div id="editor-wrap" style="display:none;flex-direction:column;flex:1">
+        <div class="editor-toolbar">
+          <span class="editing-label" id="editing-label">Nouveau cours</span>
+          <div style="display:flex;gap:.6rem;align-items:center">
+            <span style="font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted)" id="word-count">0 mots</span>
+            <button class="btn btn-sm btn-danger" id="delete-btn" onclick="deleteCurrent()" style="display:none">Supprimer</button>
+            <button class="btn btn-sm btn-fill" onclick="saveCourse()">Enregistrer</button>
+          </div>
+        </div>
+        <div class="editor-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Titre</label>
+              <input type="text" id="e-title" placeholder="Ex : Chapitre 3 — Les cellules" oninput="updateWordCount()">
+            </div>
+            <div class="form-group">
+              <label>Matière</label>
+              <input type="text" id="e-category" placeholder="Ex : SVT" list="e-catlist">
+              <datalist id="e-catlist"></datalist>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Auteur</label>
+            <input type="text" id="e-author" placeholder="Nom du contributeur (optionnel)">
+          </div>
+          <div class="form-group">
+            <label>Contenu</label>
+            <textarea id="e-content" placeholder="Colle le contenu ici…&#10;&#10;# Titre, ## Sous-titre, **gras**, *italique*" oninput="updateWordCount()"></textarea>
+            <div class="char-count" id="char-count">0 caractères</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DELETE -->
+<div class="modal-backdrop" id="modal-delete">
+  <div class="modal">
+    <h3>Supprimer ce cours ?</h3>
+    <p>Cette action est irréversible.</p>
+    <div class="modal-actions">
+      <button class="btn btn-sm" onclick="document.getElementById('modal-delete').classList.remove('show')">Annuler</button>
+      <button class="btn btn-sm btn-danger" onclick="confirmDelete()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RESET -->
+<div class="modal-backdrop" id="modal-reset">
+  <div class="modal">
+    <h3>Tout réinitialiser ?</h3>
+    <p>Tous les cours et réglages seront supprimés. Irréversible.</p>
+    <div class="modal-actions">
+      <button class="btn btn-sm" onclick="document.getElementById('modal-reset').classList.remove('show')">Annuler</button>
+      <button class="btn btn-sm btn-danger" onclick="doReset()">Réinitialiser</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // ══════════════════════════
+  //  MOT DE PASSE
+  //  ↓ Change "admin1234" par le mot de passe de ton choix
+  // ══════════════════════════
+  const DEFAULT_PASSWORD = 'admin1234';
+
+  function getPassword() {
+    return localStorage.getItem('adminPassword') || DEFAULT_PASSWORD;
+  }
+
+  function checkPassword() {
+    const val = document.getElementById('pw-input').value;
+    if (val === getPassword()) {
+      sessionStorage.setItem('adminAuth', '1');
+      document.getElementById('pw-screen').classList.add('hide');
+      document.getElementById('admin-ui').style.display = 'block';
+      init();
+    } else {
+      const err = document.getElementById('pw-error');
+      err.textContent = 'Mot de passe incorrect.';
+      document.getElementById('pw-input').value = '';
+      document.getElementById('pw-input').focus();
+      setTimeout(() => err.textContent = '', 2500);
+    }
+  }
+
+  function doLogout() {
+    sessionStorage.removeItem('adminAuth');
+    location.reload();
+  }
+
+  function changePassword() {
+    const val = document.getElementById('new-pw').value.trim();
+    if (!val || val.length < 4) { showToast('Mot de passe trop court (4 car. min)'); return; }
+    localStorage.setItem('adminPassword', val);
+    document.getElementById('new-pw').value = '';
+    showToast('Mot de passe mis à jour ✓');
+  }
+
+  // Vérification au chargement (session persistante)
+  if (sessionStorage.getItem('adminAuth') === '1') {
+    document.getElementById('pw-screen').style.display = 'none';
+    document.getElementById('admin-ui').style.display = 'block';
+  }
+
+  // ══════════════════════════
+  //  DATA
+  // ══════════════════════════
+  function getData() {
+    try { return JSON.parse(localStorage.getItem('coursesData') || 'null') || { courses: [], settings: { title: 'Mes Cours', subtitle: 'Notes & Ressources' } }; }
+    catch(e) { return { courses: [], settings: { title: 'Mes Cours', subtitle: 'Notes & Ressources' } }; }
+  }
+  function saveData() { localStorage.setItem('coursesData', JSON.stringify(data)); showStatus('Enregistré ✓'); }
+
+  let data = getData();
+  let currentId = null;
+  let pendingDeleteId = null;
+  let saveTimer = null;
+
+  function init() {
+    data = getData();
+    document.getElementById('s-title').value = data.settings.title || '';
+    document.getElementById('s-subtitle').value = data.settings.subtitle || '';
+    document.getElementById('header-title').textContent = data.settings.title || 'Mes Cours';
+    renderList();
+    renderContribs();
+    updateCatList();
+  }
+
+  // ══════════════════════════
+  //  LISTE
+  // ══════════════════════════
+  function renderList() {
+    const list = document.getElementById('course-list');
+    if (!data.courses.length) {
+      list.innerHTML = '<div style="padding:1.5rem;font-size:.8rem;color:var(--muted);font-style:italic">Aucun cours.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    [...data.courses]
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .forEach(c => {
+        const el = document.createElement('div');
+        el.className = 'list-item' + (c.id === currentId ? ' active' : '');
+        el.dataset.id = c.id;
+        const date = c.updatedAt ? new Date(c.updatedAt).toLocaleDateString('fr-FR') : '';
+        el.innerHTML = `
+          <div class="list-item-info" onclick="openCourse('${c.id}')">
+            <div class="list-item-title">${c.title || 'Sans titre'}</div>
+            <div class="list-item-meta">${c.category || 'Général'} · ${c.author || '?'} · ${date}</div>
+          </div>
+          <div class="list-item-actions">
+            <button class="icon-btn edit" onclick="openCourse('${c.id}')">✎</button>
+            <button class="icon-btn" onclick="askDelete('${c.id}')">✕</button>
+          </div>`;
+        list.appendChild(el);
+      });
+  }
+
+  function renderContribs() {
+    const map = {};
+    data.courses.forEach(c => {
+      const a = c.author || 'Anonyme';
+      if (!map[a]) map[a] = { count: 0, last: 0 };
+      map[a].count++;
+      map[a].last = Math.max(map[a].last, c.updatedAt || 0);
+    });
+    const entries = Object.entries(map).sort((a, b) => b[1].count - a[1].count);
+    const tbody = document.getElementById('contrib-body');
+    document.getElementById('contrib-empty').style.display = entries.length ? 'none' : '';
+    tbody.innerHTML = entries.map(([name, d]) => `
+      <tr>
+        <td style="font-weight:500">${name}</td>
+        <td class="contrib-count">${d.count}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted)">${d.last ? new Date(d.last).toLocaleDateString('fr-FR') : '—'}</td>
+      </tr>`).join('');
+  }
+
+  function updateCatList() {
+    const cats = [...new Set(data.courses.map(c => c.category).filter(Boolean))];
+    document.getElementById('e-catlist').innerHTML = cats.map(c => `<option value="${c}">`).join('');
+  }
+
+  // ══════════════════════════
+  //  TABS
+  // ══════════════════════════
+  function switchTab(tab) {
+    ['courses', 'users', 'settings'].forEach((t, i) => {
+      document.querySelectorAll('.tab')[i].classList.toggle('active', t === tab);
+      document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+    });
+    if (tab === 'users') renderContribs();
+  }
+
+  // ══════════════════════════
+  //  ÉDITEUR
+  // ══════════════════════════
+  function newCourse() {
+    currentId = null;
+    document.getElementById('e-title').value = '';
+    document.getElementById('e-category').value = '';
+    document.getElementById('e-author').value = '';
+    document.getElementById('e-content').value = '';
+    document.getElementById('editing-label').textContent = 'Nouveau cours';
+    document.getElementById('delete-btn').style.display = 'none';
+    showEditor();
+    updateWordCount();
+    document.getElementById('e-title').focus();
+    document.querySelectorAll('.list-item').forEach(el => el.classList.remove('active'));
+  }
+
+  function openCourse(id) {
+    const c = data.courses.find(x => x.id === id);
+    if (!c) return;
+    currentId = id;
+    document.getElementById('e-title').value = c.title || '';
+    document.getElementById('e-category').value = c.category || '';
+    document.getElementById('e-author').value = c.author || '';
+    document.getElementById('e-content').value = c.content || '';
+    document.getElementById('editing-label').textContent = c.title || 'Sans titre';
+    document.getElementById('delete-btn').style.display = '';
+    showEditor();
+    updateWordCount();
+    document.querySelectorAll('.list-item').forEach(el => el.classList.toggle('active', el.dataset.id === id));
+  }
+
+  function showEditor() {
+    document.getElementById('editor-empty').style.display = 'none';
+    document.getElementById('editor-wrap').style.display = 'flex';
+  }
+
+  function saveCourse() {
+    const title    = document.getElementById('e-title').value.trim();
+    const category = document.getElementById('e-category').value.trim();
+    const author   = document.getElementById('e-author').value.trim();
+    const content  = document.getElementById('e-content').value;
+    if (!title) { showToast('Ajoute un titre !'); document.getElementById('e-title').focus(); return; }
+    if (currentId) {
+      const idx = data.courses.findIndex(c => c.id === currentId);
+      if (idx !== -1) data.courses[idx] = { ...data.courses[idx], title, category, author: author || data.courses[idx].author, content, updatedAt: Date.now() };
+    } else {
+      const nc = { id: 'c' + Date.now(), title, category, author, content, createdAt: Date.now(), updatedAt: Date.now() };
+      data.courses.push(nc);
+      currentId = nc.id;
+      document.getElementById('delete-btn').style.display = '';
+    }
+    data.settings.title    = document.getElementById('s-title').value || 'Mes Cours';
+    data.settings.subtitle = document.getElementById('s-subtitle').value || 'Notes & Ressources';
+    document.getElementById('editing-label').textContent = title;
+    saveData(); renderList(); renderContribs(); updateCatList();
+    showToast('Cours enregistré ✓');
+  }
+
+  // ══════════════════════════
+  //  SUPPRESSION
+  // ══════════════════════════
+  function askDelete(id) { pendingDeleteId = id; document.getElementById('modal-delete').classList.add('show'); }
+  function deleteCurrent() { if (currentId) askDelete(currentId); }
+  function confirmDelete() {
+    if (!pendingDeleteId) return;
+    data.courses = data.courses.filter(c => c.id !== pendingDeleteId);
+    if (currentId === pendingDeleteId) {
+      currentId = null;
+      document.getElementById('editor-empty').style.display = 'flex';
+      document.getElementById('editor-wrap').style.display = 'none';
+    }
+    saveData(); renderList(); renderContribs();
+    document.getElementById('modal-delete').classList.remove('show');
+    showToast('Cours supprimé');
+    pendingDeleteId = null;
+  }
+
+  // ══════════════════════════
+  //  RÉGLAGES
+  // ══════════════════════════
+  function debounceSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      data.settings.title    = document.getElementById('s-title').value || 'Mes Cours';
+      data.settings.subtitle = document.getElementById('s-subtitle').value || 'Notes & Ressources';
+      document.getElementById('header-title').textContent = data.settings.title;
+      saveData();
+    }, 800);
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'cours-backup.json'; a.click();
+    URL.revokeObjectURL(url);
+    showToast('Export téléchargé');
+  }
+
+  function importData(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const imported = JSON.parse(ev.target.result);
+        if (imported.courses && Array.isArray(imported.courses)) {
+          data = imported; saveData(); init(); showToast('Import réussi — ' + data.courses.length + ' cours');
+        } else { showToast('Fichier invalide'); }
+      } catch { showToast('Erreur lors de l\'import'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+
+  function confirmReset() { document.getElementById('modal-reset').classList.add('show'); }
+  function doReset() {
+    data = { courses: [], settings: { title: 'Mes Cours', subtitle: 'Notes & Ressources' } };
+    currentId = null; saveData(); init();
+    document.getElementById('modal-reset').classList.remove('show');
+    document.getElementById('editor-empty').style.display = 'flex';
+    document.getElementById('editor-wrap').style.display = 'none';
+    showToast('Site réinitialisé');
+  }
+
+  // ══════════════════════════
+  //  HELPERS
+  // ══════════════════════════
+  function updateWordCount() {
+    const c = document.getElementById('e-content').value;
+    document.getElementById('word-count').textContent = c.trim().split(/\s+/).filter(Boolean).length + ' mots';
+    document.getElementById('char-count').textContent = c.length + ' caractères';
+  }
+  function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+  function showStatus(msg) {
+    document.getElementById('save-status').textContent = msg;
+    setTimeout(() => document.getElementById('save-status').textContent = '—', 2000);
+  }
+
+  // Init si déjà auth
+  if (sessionStorage.getItem('adminAuth') === '1') init();
+</script>
+</body>
+</html>

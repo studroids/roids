@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cours</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #1a1a18; --paper: #f5f3ef; --muted: #9a9890;
+      --accent: #c8873a; --line: #e0ddd8; --sidebar: 280px;
+    }
+    body { background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; font-weight: 300; min-height: 100vh; }
+
+    /* ── LOGIN ── */
+    #login-screen {
+      position: fixed; inset: 0; background: var(--paper);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; transition: opacity .4s ease, transform .4s ease;
+    }
+    #login-screen.hide { opacity: 0; pointer-events: none; transform: translateY(-14px); }
+    .login-box { width: 100%; max-width: 400px; padding: 2rem; animation: fadeUp .5s ease both; }
+    .login-eyebrow { font-family: 'DM Mono', monospace; font-size: .65rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 2rem; }
+    .login-title { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 400; line-height: 1.15; letter-spacing: -.02em; margin-bottom: .6rem; }
+    .login-title em { font-style: italic; color: var(--accent); }
+    .login-sub { font-size: .875rem; color: var(--muted); line-height: 1.6; margin-bottom: 3rem; }
+    .login-field { margin-bottom: 2rem; }
+    .login-field label { display: block; font-family: 'DM Mono', monospace; font-size: .65rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .6rem; }
+    .login-field input { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--line); padding: .65rem 0; font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--ink); outline: none; transition: border-color .2s; }
+    .login-field input:focus { border-color: var(--accent); }
+    .login-field input::placeholder { color: var(--line); }
+    .login-btn { width: 100%; padding: 1rem; background: var(--ink); color: var(--paper); border: none; font-family: 'DM Sans', sans-serif; font-size: .875rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: background .2s; }
+    .login-btn:hover { background: #333; }
+    .login-divider { width: 40px; height: 1px; background: var(--line); margin: 2.5rem 0 1.5rem; }
+    .recent-label { font-family: 'DM Mono', monospace; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .75rem; }
+    .recent-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .user-pill { font-size: .75rem; padding: .3rem .75rem; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; border-radius: 100px; font-family: 'DM Sans', sans-serif; transition: all .15s; }
+    .user-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .admin-entry-btn { position: absolute; bottom: 2rem; right: 2rem; background: none; border: none; font-family: 'DM Mono', monospace; font-size: .62rem; letter-spacing: .08em; color: var(--line); cursor: pointer; transition: color .2s; }
+    .admin-entry-btn:hover { color: var(--muted); }
+    .admin-pw-modal { display: none; position: fixed; inset: 0; background: rgba(26,26,24,.45); z-index: 300; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+    .admin-pw-modal.show { display: flex; }
+    .admin-pw-box { background: var(--paper); border: 1px solid var(--line); padding: 2rem; width: 90%; max-width: 340px; animation: fadeUp .2s ease both; }
+    .admin-pw-box h3 { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 400; margin-bottom: .35rem; }
+    .admin-pw-box p { font-size: .78rem; color: var(--muted); margin-bottom: 1.5rem; }
+    .admin-pw-box input { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--line); padding: .55rem 0; font-family: 'DM Mono', monospace; font-size: 1rem; letter-spacing: .15em; color: var(--ink); outline: none; transition: border-color .2s; margin-bottom: .6rem; }
+    .admin-pw-box input:focus { border-color: var(--accent); }
+    .admin-pw-error { font-family: 'DM Mono', monospace; font-size: .68rem; color: #c0392b; min-height: 1rem; margin-bottom: 1rem; }
+    .admin-pw-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+    .btn-xs { font-family: 'DM Sans', sans-serif; font-size: .75rem; font-weight: 500; padding: .4rem .9rem; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; border-radius: 2px; transition: all .15s; }
+    .btn-xs:hover { background: var(--ink); color: var(--paper); }
+    .btn-xs.fill { background: var(--ink); color: var(--paper); }
+    .btn-xs.fill:hover { background: #333; }
+
+    /* ── APP LAYOUT ── */
+    #app { display: flex; min-height: 100vh; opacity: 0; transition: opacity .4s ease .1s; }
+    #app.visible { opacity: 1; }
+
+    /* ── SIDEBAR ── */
+    #sidebar { width: var(--sidebar); min-height: 100vh; border-right: 1px solid var(--line); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; background: var(--paper); z-index: 10; transition: transform .35s cubic-bezier(.4,0,.2,1); }
+    .sidebar-header { padding: 2rem 2rem 1.5rem; border-bottom: 1px solid var(--line); }
+    .site-title { font-family: 'Playfair Display', serif; font-size: 1.35rem; letter-spacing: -.01em; }
+    .site-subtitle { font-size: .7rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-top: .3rem; }
+    .user-chip { display: flex; align-items: center; gap: .6rem; margin-top: 1rem; padding: .45rem .65rem; background: rgba(200,135,58,.08); border-radius: 4px; font-size: .78rem; }
+    .user-avatar { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: white; font-size: .6rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; text-transform: uppercase; }
+    .user-name { font-weight: 500; flex: 1; }
+    .logout-btn { background: none; border: none; font-size: .62rem; color: var(--muted); cursor: pointer; font-family: 'DM Mono', monospace; transition: color .15s; }
+    .logout-btn:hover { color: var(--ink); }
+    .search-wrap { padding: 1rem 2rem; border-bottom: 1px solid var(--line); }
+    #search { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--line); padding: .4rem 0; font-family: 'DM Mono', monospace; font-size: .78rem; color: var(--ink); outline: none; transition: border-color .2s; }
+    #search::placeholder { color: var(--muted); }
+    #search:focus { border-color: var(--accent); }
+    .nav-section { padding: 1.25rem 2rem .5rem; overflow-y: auto; flex: 1; }
+    .nav-label { font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .75rem; font-family: 'DM Mono', monospace; }
+    .course-item { display: flex; align-items: center; gap: .5rem; padding: .48rem 0; font-size: .84rem; color: var(--ink); cursor: pointer; transition: color .15s; border: none; background: none; width: 100%; text-align: left; }
+    .course-item:hover { color: var(--accent); }
+    .course-item.active { color: var(--accent); font-weight: 500; }
+    .course-item.active::before { content: ''; display: block; width: 3px; height: 3px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .category-group { margin-bottom: 1.25rem; }
+    .category-name { font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-family: 'DM Mono', monospace; padding: .35rem 0 .2rem; }
+    .add-course-btn { display: flex; align-items: center; gap: .5rem; padding: 1rem 2rem; border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: .8rem; color: var(--muted); width: 100%; border-top: 1px solid var(--line); margin-top: auto; transition: color .15s; }
+    .add-course-btn:hover { color: var(--accent); }
+    .sidebar-footer { padding: 1rem 2rem; border-top: 1px solid var(--line); font-size: .7rem; color: var(--muted); }
+
+    /* ── MAIN ── */
+    #main { margin-left: var(--sidebar); flex: 1; }
+    #content { max-width: 72ch; margin: 0 auto; padding: 5rem 3rem; }
+
+    /* ── WELCOME ── */
+    .welcome-eyebrow { font-family: 'DM Mono', monospace; font-size: .7rem; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; margin-bottom: 1.25rem; }
+    .welcome h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 400; line-height: 1.15; letter-spacing: -.02em; margin-bottom: 1.25rem; }
+    .welcome h1 em { font-style: italic; color: var(--accent); }
+    .welcome p { font-size: .9rem; line-height: 1.8; color: #666; max-width: 46ch; }
+    .stats { display: flex; gap: 3rem; margin-top: 2.5rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
+    .stat-num { font-family: 'Playfair Display', serif; font-size: 1.75rem; font-weight: 600; color: var(--accent); }
+    .stat-label { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: .15rem; }
+
+    /* ── COURSE VIEW ── */
+    .course-eyebrow { font-family: 'DM Mono', monospace; font-size: .68rem; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; margin-bottom: .9rem; display: flex; align-items: center; gap: .6rem; }
+    .course-eyebrow span { color: var(--line); }
+    .course-title { font-family: 'Playfair Display', serif; font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 400; line-height: 1.2; letter-spacing: -.02em; margin-bottom: 2rem; }
+    .course-meta { display: flex; gap: 2rem; padding: 1rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 2.5rem; font-family: 'DM Mono', monospace; font-size: .72rem; color: var(--muted); flex-wrap: wrap; }
+    .author-tag { display: inline-flex; align-items: center; gap: .4rem; }
+    .author-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .6; }
+    .course-body { font-size: .9875rem; line-height: 1.85; color: #2a2a28; white-space: pre-wrap; }
+    .course-body h1, .course-body h2, .course-body h3 { font-family: 'Playfair Display', serif; font-weight: 600; margin: 2.5rem 0 1rem; color: var(--ink); white-space: normal; }
+    .course-body h1 { font-size: 1.6rem; }
+    .course-body h2 { font-size: 1.25rem; }
+    .course-body h3 { font-size: 1.05rem; }
+    .course-actions { display: flex; gap: .75rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+    .btn-ghost { font-family: 'DM Sans', sans-serif; font-size: .78rem; padding: .45rem 1rem; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; border-radius: 2px; transition: all .15s; }
+    .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+    .btn-ghost.danger:hover { border-color: #c0392b; color: #c0392b; }
+
+    /* ── MODALS ── */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(26,26,24,.5); z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+    .modal-backdrop.show { display: flex; }
+    .modal { background: var(--paper); border: 1px solid var(--line); padding: 2.5rem; width: 90%; max-width: 560px; animation: fadeUp .25s ease both; }
+    .modal-title { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 400; margin-bottom: .35rem; }
+    .modal-sub { font-size: .8rem; color: var(--muted); margin-bottom: 2rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group label { display: block; font-family: 'DM Mono', monospace; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; }
+    .form-group input, .form-group textarea { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--line); padding: .55rem 0; font-family: 'DM Sans', sans-serif; font-size: .875rem; color: var(--ink); outline: none; transition: border-color .2s; }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
+    .form-group textarea { resize: vertical; min-height: 220px; line-height: 1.7; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; }
+    .btn { font-family: 'DM Sans', sans-serif; font-size: .8rem; font-weight: 500; padding: .55rem 1.2rem; border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; border-radius: 2px; transition: all .15s; }
+    .btn:hover { background: var(--ink); color: var(--paper); }
+    .btn-fill { background: var(--ink); color: var(--paper); }
+    .btn-fill:hover { background: #333; }
+
+    /* ── MISC ── */
+    #toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--ink); color: var(--paper); padding: .7rem 1.4rem; font-size: .75rem; font-family: 'DM Mono', monospace; letter-spacing: .05em; border-radius: 2px; transform: translateY(8px); opacity: 0; transition: all .25s; pointer-events: none; z-index: 300; }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    .empty-nav { font-size: .78rem; color: var(--muted); font-style: italic; padding: .5rem 0; }
+    #menu-toggle { display: none; position: fixed; top: 1rem; left: 1rem; z-index: 100; background: var(--ink); color: var(--paper); border: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; font-size: .9rem; cursor: pointer; }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.25); z-index: 9; }
+    .overlay.show { display: block; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeUp .35s ease both; }
+
+    @media (max-width: 768px) {
+      #menu-toggle { display: flex; align-items: center; justify-content: center; }
+      #sidebar { transform: translateX(-100%); }
+      #sidebar.open { transform: translateX(0); }
+      #main { margin-left: 0; }
+      #content { padding: 4rem 1.5rem 3rem; }
+      .form-row { grid-template-columns: 1fr; }
+      .stats { gap: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN ══════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-eyebrow">Espace cours partagé</div>
+    <h1 class="login-title">Entre ton<br><em>prénom.</em></h1>
+    <p class="login-sub">Pour consulter les cours et pouvoir en partager avec tout le monde.</p>
+
+    <div class="login-field">
+      <label>Ton prénom</label>
+      <input type="text" id="name-input" placeholder="ex : Marie" autocomplete="off" autocapitalize="words"
+        onkeydown="if(event.key==='Enter') doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Entrer →</button>
+
+    <div id="recent-block" style="display:none">
+      <div class="login-divider"></div>
+      <div class="recent-label">Continuer en tant que</div>
+      <div class="recent-pills" id="recent-pills"></div>
+    </div>
+  </div>
+  <button class="admin-entry-btn" onclick="openAdminModal()">admin</button>
+</div>
+
+<!-- ══ ADMIN PASSWORD MODAL ══ -->
+<div class="admin-pw-modal" id="admin-pw-modal">
+  <div class="admin-pw-box">
+    <h3>Accès admin</h3>
+    <p>Entre le mot de passe pour ouvrir une session admin.</p>
+    <input type="password" id="admin-pw-input" placeholder="••••••••"
+      onkeydown="if(event.key==='Enter') checkAdminPw(); if(event.key==='Escape') closeAdminModal()">
+    <div class="admin-pw-error" id="admin-pw-error"></div>
+    <div class="admin-pw-actions">
+      <button class="btn-xs" onclick="closeAdminModal()">Annuler</button>
+      <button class="btn-xs fill" onclick="checkAdminPw()">Accéder →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ APP ══════════ -->
+<button id="menu-toggle" onclick="toggleSidebar()">☰</button>
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div id="app">
+  <nav id="sidebar">
+    <div class="sidebar-header">
+      <div class="site-title" id="site-title">Mes Cours</div>
+      <div class="site-subtitle" id="site-subtitle">Notes & Ressources</div>
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <span class="user-name" id="user-display">—</span>
+        <button class="logout-btn" onclick="logout()">changer</button>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input type="text" id="search" placeholder="Rechercher…" oninput="filterCourses(this.value)">
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Cours</div>
+      <div id="course-nav"><div class="empty-nav">Aucun cours</div></div>
+    </div>
+
+    <button class="add-course-btn" onclick="openAddModal()">＋ Ajouter un cours</button>
+
+    <div class="sidebar-footer">
+      <span id="footer-count">0 cours</span>
+      <a href="admin.html" id="admin-sidebar-link" style="display:none; font-family:'DM Mono',monospace; font-size:.65rem; color:var(--accent); text-decoration:none; letter-spacing:.05em; align-items:center; gap:.3rem;">⚙ admin</a>
+    </div>
+  </nav>
+
+  <main id="main">
+    <div id="content">
+      <div id="welcome" class="welcome fade-in">
+        <div class="welcome-eyebrow" id="welcome-greeting">Bonjour</div>
+        <h1>Tous vos cours,<br><em>au même endroit.</em></h1>
+        <p>Sélectionne un cours dans la barre latérale, ou partage le tien en cliquant sur <strong>+ Ajouter un cours</strong>.</p>
+        <div class="stats">
+          <div><div class="stat-num" id="stat-courses">0</div><div class="stat-label">Cours</div></div>
+          <div><div class="stat-num" id="stat-cats">0</div><div class="stat-label">Matières</div></div>
+          <div><div class="stat-num" id="stat-users">0</div><div class="stat-label">Contributeurs</div></div>
+        </div>
+      </div>
+      <div id="course-display"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ══ MODAL : AJOUTER / MODIFIER ══ -->
+<div class="modal-backdrop" id="modal-course">
+  <div class="modal">
+    <div class="modal-title" id="modal-course-title">Ajouter un cours</div>
+    <div class="modal-sub">Visible par tout le monde dès l'enregistrement.</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Titre</label>
+        <input type="text" id="m-title" placeholder="Ex : Chapitre 4 — La cellule">
+      </div>
+      <div class="form-group">
+        <label>Matière</label>
+        <input type="text" id="m-category" placeholder="Ex : SVT" list="m-catlist">
+        <datalist id="m-catlist"></datalist>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Contenu — copie-colle ton cours ici</label>
+      <textarea id="m-content" placeholder="# Titre principal&#10;## Sous-titre&#10;&#10;Colle ton cours ici…&#10;&#10;Markdown supporté : # h1, ## h2, **gras**, *italique*"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeAddModal()">Annuler</button>
+      <button class="btn btn-fill" onclick="saveCourse()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL : SUPPRESSION ══ -->
+<div class="modal-backdrop" id="modal-delete">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-title">Supprimer ce cours ?</div>
+    <div class="modal-sub" style="margin-bottom:1.5rem">Cette action est irréversible.</div>
+    <div class="modal-footer">
+      <button class="btn" onclick="document.getElementById('modal-delete').classList.remove('show')">Annuler</button>
+      <button class="btn btn-fill" style="border-color:#c0392b;background:#c0392b" onclick="confirmDelete()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── DATA ──
+function getData() {
+  try { return JSON.parse(localStorage.getItem('coursesData') || 'null') || { courses: [], settings: { title: 'Mes Cours', subtitle: 'Notes & Ressources' } }; }
+  catch(e) { return { courses: [], settings: { title: 'Mes Cours', subtitle: 'Notes & Ressources' } }; }
+}
+function saveData() { localStorage.setItem('coursesData', JSON.stringify(data)); }
+
+let data = getData();
+let currentUser = localStorage.getItem('currentUser') || null;
+let activeCourseId = null;
+let editingId = null;
+let pendingDeleteId = null;
+
+// ── ADMIN LOGIN (depuis l'écran de connexion) ──
+function openAdminModal() {
+  document.getElementById('admin-pw-input').value = '';
+  document.getElementById('admin-pw-error').textContent = '';
+  document.getElementById('admin-pw-modal').classList.add('show');
+  setTimeout(() => document.getElementById('admin-pw-input').focus(), 100);
+}
+function closeAdminModal() {
+  document.getElementById('admin-pw-modal').classList.remove('show');
+}
+function checkAdminPw() {
+  const val = document.getElementById('admin-pw-input').value;
+  const stored = localStorage.getItem('adminPassword') || 'admin1234';
+  if (val === stored) {
+    sessionStorage.setItem('adminAuth', '1');
+    closeAdminModal();
+    // Si l'utilisateur a déjà un prénom, entrer directement ; sinon attendre
+    if (currentUser) {
+      initApp();
+    } else {
+      // Entrer avec un nom générique "Admin" ou attendre qu'il entre son prénom
+      showToast('Session admin active — entre ton prénom pour continuer');
+    }
+  } else {
+    const err = document.getElementById('admin-pw-error');
+    err.textContent = 'Mot de passe incorrect.';
+    document.getElementById('admin-pw-input').value = '';
+    document.getElementById('admin-pw-input').focus();
+    setTimeout(() => err.textContent = '', 2500);
+  }
+}
+
+// ── LOGIN ──
+function initLogin() {
+  const recents = getRecentUsers();
+  if (recents.length) {
+    document.getElementById('recent-block').style.display = '';
+    const pills = document.getElementById('recent-pills');
+    recents.forEach(name => {
+      const b = document.createElement('button');
+      b.className = 'user-pill';
+      b.textContent = name;
+      b.onclick = () => { document.getElementById('name-input').value = name; doLogin(); };
+      pills.appendChild(b);
+    });
+  }
+  if (currentUser) { enterApp(); return; }
+  setTimeout(() => document.getElementById('name-input').focus(), 300);
+}
+
+function doLogin() {
+  const raw = document.getElementById('name-input').value.trim();
+  if (!raw) { document.getElementById('name-input').focus(); return; }
+  currentUser = raw.charAt(0).toUpperCase() + raw.slice(1);
+  localStorage.setItem('currentUser', currentUser);
+  addRecentUser(currentUser);
+  enterApp();
+}
+
+function enterApp() {
+  document.getElementById('login-screen').classList.add('hide');
+  const app = document.getElementById('app');
+  app.style.display = 'flex';
+  requestAnimationFrame(() => app.classList.add('visible'));
+  initApp();
+}
+
+function logout() {
+  localStorage.removeItem('currentUser');
+  location.reload();
+}
+
+function getRecentUsers() {
+  try { return JSON.parse(localStorage.getItem('recentUsers') || '[]'); } catch(e) { return []; }
+}
+function addRecentUser(name) {
+  let list = getRecentUsers().filter(n => n !== name);
+  list.unshift(name);
+  localStorage.setItem('recentUsers', JSON.stringify(list.slice(0, 5)));
+}
+
+// ── APP ──
+function initApp() {
+  data = getData();
+  const s = data.settings;
+  document.getElementById('site-title').textContent = s.title || 'Mes Cours';
+  document.getElementById('site-subtitle').textContent = s.subtitle || 'Notes & Ressources';
+  document.getElementById('user-display').textContent = currentUser;
+  document.getElementById('user-avatar').textContent = currentUser.charAt(0).toUpperCase();
+  document.getElementById('welcome-greeting').textContent = 'Bonjour, ' + currentUser + ' 👋';
+  // Badge admin si session active
+  const isAdmin = sessionStorage.getItem('adminAuth') === '1';
+  document.getElementById('admin-sidebar-link').style.display = isAdmin ? 'flex' : 'none';
+  renderNav(data.courses);
+  updateStats();
+  updateCatList();
+}
+
+function renderNav(courses) {
+  const nav = document.getElementById('course-nav');
+  document.getElementById('footer-count').textContent = data.courses.length + ' cours';
+  if (!courses.length) {
+    nav.innerHTML = '<div class="empty-nav">Aucun cours — sois le premier !</div>';
+    return;
+  }
+  const groups = {};
+  courses.forEach(c => { const k = c.category || 'Général'; (groups[k] = groups[k] || []).push(c); });
+  const multi = Object.keys(groups).length > 1;
+  nav.innerHTML = '';
+  Object.entries(groups).forEach(([cat, items]) => {
+    const g = document.createElement('div');
+    g.className = 'category-group';
+    if (multi) g.innerHTML = `<div class="category-name">${cat}</div>`;
+    items.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'course-item' + (c.id === activeCourseId ? ' active' : '');
+      b.textContent = c.title;
+      b.dataset.id = c.id;
+      b.onclick = () => loadCourse(c.id);
+      g.appendChild(b);
+    });
+    nav.appendChild(g);
+  });
+}
+
+function updateStats() {
+  const cats = [...new Set(data.courses.map(c => c.category || 'Général'))];
+  const users = [...new Set(data.courses.map(c => c.author).filter(Boolean))];
+  document.getElementById('stat-courses').textContent = data.courses.length;
+  document.getElementById('stat-cats').textContent = cats.length;
+  document.getElementById('stat-users').textContent = users.length;
+}
+
+function updateCatList() {
+  const cats = [...new Set(data.courses.map(c => c.category).filter(Boolean))];
+  document.getElementById('m-catlist').innerHTML = cats.map(c => `<option value="${c}">`).join('');
+}
+
+function loadCourse(id) {
+  const c = data.courses.find(x => x.id === id);
+  if (!c) return;
+  activeCourseId = id;
+  document.getElementById('welcome').style.display = 'none';
+  const display = document.getElementById('course-display');
+  display.className = 'fade-in';
+  const date = c.updatedAt ? new Date(c.updatedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const isAuthor = c.author === currentUser;
+  display.innerHTML = `
+    <div class="course-eyebrow">${c.category || 'Cours'} <span>·</span> ${date}</div>
+    <h1 class="course-title">${c.title}</h1>
+    <div class="course-meta">
+      <span>${countWords(c.content)} mots</span>
+      <span>${readTime(c.content)} min de lecture</span>
+      <span class="author-tag"><span class="author-dot"></span>${c.author || 'Anonyme'}</span>
+    </div>
+    <div class="course-body">${renderMd(c.content)}</div>
+    ${isAuthor ? `<div class="course-actions">
+      <button class="btn-ghost" onclick="openEditModal('${c.id}')">Modifier</button>
+      <button class="btn-ghost danger" onclick="askDelete('${c.id}')">Supprimer</button>
+    </div>` : ''}
+  `;
+  document.querySelectorAll('.course-item').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  if (window.innerWidth <= 768) toggleSidebar();
+  window.scrollTo(0, 0);
+}
+
+function renderMd(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/^## (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>');
+}
+
+function countWords(t) { return t.trim().split(/\s+/).filter(Boolean).length; }
+function readTime(t) { return Math.max(1, Math.round(countWords(t) / 200)); }
+
+function filterCourses(q) {
+  const f = q ? data.courses.filter(c =>
+    c.title.toLowerCase().includes(q.toLowerCase()) ||
+    (c.category||'').toLowerCase().includes(q.toLowerCase()) ||
+    (c.author||'').toLowerCase().includes(q.toLowerCase())
+  ) : data.courses;
+  renderNav(f);
+}
+
+// ── MODAL ──
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modal-course-title').textContent = 'Ajouter un cours';
+  document.getElementById('m-title').value = '';
+  document.getElementById('m-category').value = '';
+  document.getElementById('m-content').value = '';
+  document.getElementById('modal-course').classList.add('show');
+  setTimeout(() => document.getElementById('m-title').focus(), 100);
+}
+
+function openEditModal(id) {
+  const c = data.courses.find(x => x.id === id);
+  if (!c || c.author !== currentUser) return;
+  editingId = id;
+  document.getElementById('modal-course-title').textContent = 'Modifier le cours';
+  document.getElementById('m-title').value = c.title;
+  document.getElementById('m-category').value = c.category || '';
+  document.getElementById('m-content').value = c.content;
+  document.getElementById('modal-course').classList.add('show');
+}
+
+function closeAddModal() { document.getElementById('modal-course').classList.remove('show'); editingId = null; }
+
+function saveCourse() {
+  const title = document.getElementById('m-title').value.trim();
+  const category = document.getElementById('m-category').value.trim();
+  const content = document.getElementById('m-content').value;
+  if (!title) { showToast('Ajoute un titre !'); document.getElementById('m-title').focus(); return; }
+  if (!content.trim()) { showToast('Le contenu est vide !'); document.getElementById('m-content').focus(); return; }
+  if (editingId) {
+    const idx = data.courses.findIndex(c => c.id === editingId);
+    if (idx !== -1) data.courses[idx] = { ...data.courses[idx], title, category, content, updatedAt: Date.now() };
+    activeCourseId = editingId;
+  } else {
+    const nc = { id: 'c' + Date.now(), title, category, content, author: currentUser, createdAt: Date.now(), updatedAt: Date.now() };
+    data.courses.push(nc);
+    activeCourseId = nc.id;
+  }
+  saveData();
+  closeAddModal();
+  renderNav(data.courses);
+  updateStats();
+  updateCatList();
+  loadCourse(activeCourseId);
+  showToast(editingId ? 'Cours mis à jour ✓' : 'Cours ajouté ✓');
+}
+
+// ── DELETE ──
+function askDelete(id) { pendingDeleteId = id; document.getElementById('modal-delete').classList.add('show'); }
+function confirmDelete() {
+  if (!pendingDeleteId) return;
+  data.courses = data.courses.filter(c => c.id !== pendingDeleteId);
+  if (activeCourseId === pendingDeleteId) {
+    activeCourseId = null;
+    document.getElementById('course-display').innerHTML = '';
+    document.getElementById('welcome').style.display = '';
+  }
+  saveData(); renderNav(data.courses); updateStats();
+  document.getElementById('modal-delete').classList.remove('show');
+  showToast('Cours supprimé');
+  pendingDeleteId = null;
+}
+
+// ── UI ──
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── INIT ──
+document.getElementById('app').style.display = 'none';
+initLogin();
+</script>
+</body>
+</html>
